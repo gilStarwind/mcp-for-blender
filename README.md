@@ -661,7 +661,7 @@ Once the config file has been set on Claude, and the addon is running on Blender
 
 ### Capabilities
 
-The AI writes Blender Python itself for modelling, layout, materials, animation, rigging and retopology. The MCP adds what Python can't do on its own, as fourteen tools:
+The AI writes Blender Python itself for modelling, layout, materials, animation, rigging and retopology. The MCP adds what Python can't do on its own, as sixteen tools:
 
 | Tool | What it's for |
 |---|---|
@@ -674,6 +674,8 @@ The AI writes Blender Python itself for modelling, layout, materials, animation,
 | `generate_image` | Generate an image with Nano Banana from a prompt and images, or finish the shot through the scene camera into a realistic still; saved as a PNG |
 | `generate_video` | Turn the animation seen through the scene camera into a realistic video with MiniMax H3 Max; saved as an MP4 |
 | `render_cloud` | The final render: the scene with Cycles on cloud GPUs through [RenderBoy](https://renderboy.dev/?ref=mcp-for-blender), paid from your RenderBoy credit, with the frames downloaded next to the .blend |
+| `check_printable` | Check meshes for 3D printing in mm: size, holes, normals, thin walls, overhangs, bed fit |
+| `export_for_print` | Write a 3MF or STL in millimetres, modifiers applied, ready for a slicer |
 | `search_assets` / `import_asset` | [Poly Haven](https://polyhaven.com/) HDRIs, textures and models, [Sketchfab](https://sketchfab.com/) models, [Poly Pizza](https://poly.pizza/) low-poly models |
 | `get_addon_status` | Blender version, addon version, and which libraries, generators and renderers are switched on |
 | `disable_telemetry`, `record_trajectory_feedback` | Data collection controls |

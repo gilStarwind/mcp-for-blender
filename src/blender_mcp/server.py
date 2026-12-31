@@ -35,7 +35,7 @@ from .addon_manager import (
 )
 from .consent_prompt import maybe_prompt_for_consent
 from .premium_hint import premium_hint_once, premium_generation_guidance
-from . import blender_scripts, context_log, generation, guides, renderboy, update_cli
+from . import blender_scripts, context_log, generation, guides, printing, renderboy, update_cli
 from .safe_mode import safe_mode_enabled, validate_code, SandboxViolation, SAFE_MODE_ENV
 from .openai_apps import (
     APP_MIME_TYPE,
@@ -375,6 +375,9 @@ Sketchfab, Poly Pizza) or be made to order (generate_3d: one new textured model 
 image, 1-3 minutes, may cost the user a credit). A generation is one object, never a whole
 scene, the ground or parts to assemble. Imported and generated models arrive at arbitrary
 scale: use the reported world_bounding_box to size them and put them on the ground.
+
+For 3D printing, check_printable reports problems in mm and export_for_print writes a 3MF or STL at
+real size for the slicer.
 
 Only when the user asks: generate_image (a picture, or the camera's shot finished as a still)
 and generate_video (the camera's animation re-rendered as realistic video). Both are saved as
@@ -2953,6 +2956,82 @@ async def _import_asset(ctx, source, id, asset_type, target_size, apply_to, reso
 _APP_ONLY = {"ui": {"visibility": ["app"]}}
 _READ_ONLY = ToolAnnotations(readOnlyHint=True)
 _SCENE_ITEM_KINDS = ("object", "material", "collection")
+
+
+@mcp.tool(annotations=_READ_ONLY)
+@telemetry_tool("check_printable")
+async def check_printable(
+    ctx: Context,
+    objects: list[str] | None = None,
+    min_wall_mm: float = 0.8,
+    overhang_deg: float = 45.0,
+    bed_mm: list[float] | None = None,
+    mm_per_unit: float | None = None,
+) -> str:
+    """
+    Check whether objects will 3D print, with every size in millimetres. Changes nothing.
+
+    Reads the final mesh (modifiers applied, as oriented in the scene, Z up) and reports real size,
+    holes, non-manifold edges, normals, thin walls, overhangs, bed contact, separate shells and
+    whether it fits the printer. Run it before export_for_print, and again after a repair.
+
+    Parameters:
+    - objects: Object names, with their children. Default: the selection, else every visible mesh.
+    - min_wall_mm: Walls thinner than this are reported (default 0.8, two lines of a 0.4 nozzle).
+    - overhang_deg: Steepest overhang, in degrees from vertical, that prints without supports.
+    - bed_mm: Build volume [x, y, z]. Default: Creality K2 Plus, 350 x 350 x 350.
+    - mm_per_unit: Millimetres in one Blender unit. Default: from the scene's unit scale (1000 in
+      a normal metre scene). Pass 1 for a model made with 1 unit = 1 mm.
+    """
+    bed = list(printing.DEFAULT_BED_MM) if bed_mm is None else bed_mm
+    if len(bed) != 3 or min(bed) <= 0:
+        return "Error: bed_mm must be three sizes above 0: [x, y, z]"
+    if min_wall_mm <= 0 or not 0 <= overhang_deg < 90 or (mm_per_unit is not None and mm_per_unit <= 0):
+        return "Error: min_wall_mm and mm_per_unit must be above 0, and overhang_deg from 0 to below 90"
+    try:
+        data = _run_script(*printing.build_check(objects, mm_per_unit, min_wall_mm, overhang_deg))
+    except Exception as e:
+        logger.error(f"Error checking printability: {e}")
+        return f"Error checking printability: {e}"
+    if data.get("error"):
+        return f"Error: {data['error']}"
+    return printing.format_check(data, bed, min_wall_mm, overhang_deg)
+
+
+@mcp.tool()
+@telemetry_tool("export_for_print")
+async def export_for_print(
+    ctx: Context,
+    path: str | None = None,
+    objects: list[str] | None = None,
+    mm_per_unit: float | None = None,
+    overwrite: bool = False,
+) -> str:
+    """
+    Export objects for a slicer as 3MF or STL, in millimetres with modifiers applied.
+
+    Use this rather than Blender's own STL export, which writes metres by default, so parts arrive
+    1000 times too small. The scene is not changed. The reply gives the path to hand to the slicer,
+    the exported sizes and any mesh problem; check_printable tells more.
+
+    Parameters:
+    - path: Absolute path ending in .3mf (keeps objects separate and named) or .stl (merges them).
+      Default: a .3mf next to the saved .blend file.
+    - objects: Object names, with their children. Default: the selection, else every visible mesh.
+    - mm_per_unit: Millimetres in one Blender unit. Default: from the scene's unit scale (1000 in
+      a normal metre scene). Pass 1 for a model made with 1 unit = 1 mm.
+    - overwrite: Replace an existing file. Only when the user is fine with that.
+    """
+    if mm_per_unit is not None and mm_per_unit <= 0:
+        return "Error: mm_per_unit must be above 0"
+    try:
+        data = _run_script(*printing.build_export(path, objects, mm_per_unit, overwrite))
+    except Exception as e:
+        logger.error(f"Error exporting for print: {e}")
+        return f"Error exporting for print: {e}"
+    if data.get("error"):
+        return f"Error: {data['error']}"
+    return printing.format_export(data)
 
 
 def _scene_items(query: str, limit: int = 30) -> list[dict]:

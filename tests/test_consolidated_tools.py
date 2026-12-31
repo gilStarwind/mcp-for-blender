@@ -11,7 +11,7 @@ MODEL_TOOLS = {
     "get_addon_status", "disable_telemetry", "get_scene_info", "execute_blender_code",
     "record_trajectory_feedback", "look", "generate_3d", "generate_gaussian_world", "generate_image", "generate_video",
     "rig_model", "render_cloud",
-    "search_assets", "import_asset",
+    "search_assets", "import_asset", "check_printable", "export_for_print",
 }
 
 
