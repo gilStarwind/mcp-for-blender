@@ -29,7 +29,7 @@ function Install-McpForBlender {
         powershell -ExecutionPolicy ByPass -c 'irm https://astral.sh/uv/install.ps1 | iex'
         $uvx = Find-Uvx
         if (-not $uvx) {
-            Write-Host 'uv installed, but uvx was not found. Open a new terminal and run: uvx mcp-for-blender setup' -ForegroundColor Red
+            Write-Host 'uv installed, but uvx was not found. Open a new terminal and run: uvx --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender setup' -ForegroundColor Red
             return
         }
     }
@@ -40,7 +40,7 @@ function Install-McpForBlender {
     Write-Host 'Downloading MCP for Blender. The first run can take a minute...'
     # --refresh-package: check PyPI now, so a release from minutes ago isn't
     # missed because uv cached the package list.
-    & $uvx --refresh-package mcp-for-blender mcp-for-blender@latest setup @args
+    & $uvx --refresh-package mcp-for-blender --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender setup @args
 }
 
 Install-McpForBlender @args

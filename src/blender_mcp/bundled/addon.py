@@ -10864,8 +10864,8 @@ class BLENDERMCP_OT_StopServer(bpy.types.Operator):
 # The addon updates itself from the open-source repo. An update is offered only
 # when main carries a strictly newer (version, protocol), so a local build that
 # is ahead of main is never "updated" backwards.
-ADDON_UPDATE_URL = "https://raw.githubusercontent.com/ahujasid/blender-mcp/main/addon.py"
-ADDON_CHANGES_URL = "https://github.com/ahujasid/blender-mcp/commits/main/addon.py"
+ADDON_UPDATE_URL = "https://raw.githubusercontent.com/gilStarwind/mcp-for-blender/main/addon.py"
+ADDON_CHANGES_URL = "https://github.com/gilStarwind/mcp-for-blender/commits/main/addon.py"
 ADDON_UPDATE_CHECK_ENV = "BLENDERMCP_NO_UPDATE_CHECK"
 
 _ADDON_VERSION_RE = re.compile(r'"version":\s*\((\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)')

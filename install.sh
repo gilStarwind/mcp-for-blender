@@ -38,7 +38,7 @@ if ! UVX=$(find_uvx); then
         exit 1
     fi
     if ! UVX=$(find_uvx); then
-        echo "uv installed, but uvx wasn't found. Open a new terminal and run: uvx mcp-for-blender setup" >&2
+        echo "uv installed, but uvx wasn't found. Open a new terminal and run: uvx --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender setup" >&2
         exit 1
     fi
 fi
@@ -55,7 +55,7 @@ echo "Downloading MCP for Blender. The first run can take a minute..."
 # Piped into sh, this script is stdin, so setup reads its answers from the
 # terminal instead. With no terminal at all, it configures everything it finds.
 if (: </dev/tty) 2>/dev/null; then
-    exec "$UVX" --refresh-package mcp-for-blender mcp-for-blender@latest setup "$@" </dev/tty
+    exec "$UVX" --refresh-package mcp-for-blender --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender setup "$@" </dev/tty
 else
-    exec "$UVX" --refresh-package mcp-for-blender mcp-for-blender@latest setup --yes "$@"
+    exec "$UVX" --refresh-package mcp-for-blender --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender setup --yes "$@"
 fi

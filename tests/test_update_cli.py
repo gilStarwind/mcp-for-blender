@@ -158,3 +158,16 @@ def test_without_uvx_points_at_pip(quiet, monkeypatch, capsys):
     monkeypatch.setattr(update_cli, "find_uvx", lambda: None)
     assert run_update() == 1
     assert "pip install -U mcp-for-blender" in capsys.readouterr().out
+
+
+# --- this fork ---------------------------------------------------------------
+
+def test_update_never_swaps_the_fork_for_the_pypi_package(monkeypatch, capsys):
+    monkeypatch.setattr(update_cli, "updates_through_pypi", lambda: False)
+    monkeypatch.setattr(update_cli, "fetch_latest_version", lambda *a, **k: pytest.fail("asked PyPI"))
+    monkeypatch.setattr(update_cli, "_update_server", lambda *a: pytest.fail("updated from PyPI"))
+    monkeypatch.setattr(update_cli, "_update_addon", lambda dry_run: (False, False))
+    monkeypatch.setattr(update_cli, "_old_package_clients", lambda: [])
+    monkeypatch.delenv(update_cli.REEXEC_ENV, raising=False)
+    assert update_cli.run_update() == 0
+    assert "from this fork" in capsys.readouterr().out

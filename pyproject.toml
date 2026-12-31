@@ -35,6 +35,11 @@ package-dir = {"" = "src"}
 [tool.setuptools.package-data]
 blender_mcp = ["bundled/addon.py", "apps/*.html", "guides/*.md"]
 
+# uvx --from <this folder> reuses its last build unless one of these changed;
+# by default only pyproject.toml counts, so edits to the code would never run.
+[tool.uv]
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*" }]
+
 [project.urls]
 "Homepage" = "https://github.com/ahujasid/blender-mcp"
 "Bug Tracker" = "https://github.com/ahujasid/blender-mcp/issues"

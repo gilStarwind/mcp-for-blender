@@ -33,6 +33,16 @@ The only official repository for this is [ahujasid/mcp-for-blender](https://gith
 
 ---
 
+## About this fork
+
+An unofficial fork of [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender) for 3D printing. It adds
+`check_printable`, `export_for_print` and a print mode (`BLENDER_MCP_PRINT_MODE=1`). PyPI and the installers on
+mcp-for-blender.com have the original, so wherever this README says `uvx mcp-for-blender`, run this instead:
+
+```bash
+uvx --from git+https://github.com/gilStarwind/mcp-for-blender mcp-for-blender
+```
+
 ## Quickstart
 
 > **Note:** the PyPI package `blender-mcp` is now **`mcp-for-blender`**. Existing setups
@@ -382,6 +392,7 @@ The following environment variables can be used to configure the Blender connect
 |---|---|---|
 | `BLENDER_HOST` | `localhost` | Host address for Blender socket server |
 | `BLENDER_PORT` | `9876` | Port number for Blender socket server |
+| `BLENDER_MCP_PRINT_MODE` | off | Set to `1` for 3D printing work: hides the video, cloud render, world and rigging tools, and tells the AI to model closed solids at real size |
 | `BLENDER_MCP_SAFE_MODE` | off | Set to `1` to validate scripts before they run in Blender (see below) |
 | `BLENDER_MCP_APPS` | auto | Set to `1` to force the inline viewport app on for clients that support MCP Apps without advertising it (the Codex plugin sets this) |
 | `BLENDER_MCP_OPENAI_FORMS` | auto | Set to `1` to force the thumbnail asset pickers on (the Codex plugin sets this) |

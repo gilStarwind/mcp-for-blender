@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .addon_manager import addon_version_label, update_installed_addons
 from .setup_cli import OUTDATED, PACKAGE, blender_is_running, client_state, detect_clients, find_uvx
+from .source import RUN
 
 PYPI_URL = f"https://pypi.org/pypi/{PACKAGE}/json"
 # The running server asks PyPI for the newest release at most this often, off
@@ -150,7 +151,7 @@ def _update_addon(dry_run: bool) -> tuple[bool, bool]:
         print(f"  {e}")
         return False, True
     if not results:
-        print(f"  Not installed. Run `uvx {PACKAGE} setup` to install and enable it.")
+        print(f"  Not installed. Run `{RUN} setup` to install and enable it.")
         return False, False
 
     verb = "would update" if dry_run else "updated"
@@ -190,7 +191,11 @@ def run_update(dry_run: bool = False) -> int:
         print()
 
     server_updated = False
-    if updated_from is not None:
+    if updated_from is None and not updates_through_pypi():
+        # PyPI has the original project, so never replace this fork with it.
+        print(f"Server: {current or 'unknown version'}, from this fork. To fetch its latest version:")
+        print(f"  uvx --refresh {RUN.removeprefix('uvx ')} --help")
+    elif updated_from is not None:
         server_updated = updated_from != current
         verb = "would update" if dry_run else "updated"
         print(f"Server: {verb} {updated_from} → {current}")
@@ -216,7 +221,7 @@ def run_update(dry_run: bool = False) -> int:
     old_clients = _old_package_clients()
     if old_clients:
         print(f"Still running the old blender-mcp package: {', '.join(old_clients)}.")
-        print(f"  Run `uvx {PACKAGE} setup` to switch them over.")
+        print(f"  Run `{RUN} setup` to switch them over.")
         print()
 
     if dry_run:

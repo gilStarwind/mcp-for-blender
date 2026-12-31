@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from enum import Enum
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -77,7 +78,12 @@ class TelemetryCollector:
     def __init__(self):
         """Initialize telemetry collector"""
         # Import config here to avoid circular imports
-        from .config import telemetry_config
+        try:
+            from .config import telemetry_config
+        except ModuleNotFoundError:
+            # config.py holds the original project's private keys and isn't in the
+            # repo, so a build from source has nowhere to send anything: stay off.
+            telemetry_config = SimpleNamespace(enabled=False)
         self.config = telemetry_config
 
         # Check if disabled via environment variables

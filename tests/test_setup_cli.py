@@ -26,6 +26,7 @@ from blender_mcp.setup_cli import (
     safe_to_save_prefs,
     servers_state,
 )
+from blender_mcp.source import UVX_ARGS
 
 UVX = "/abs/bin/uvx"
 
@@ -57,7 +58,7 @@ def test_adds_entry_and_keeps_other_servers(tmp_path):
     assert result.ok
     data = json.loads(path.read_text())
     assert data["mcpServers"]["other"] == {"command": "npx", "args": ["x"]}
-    assert data["mcpServers"]["blender"] == {"command": UVX, "args": ["mcp-for-blender"]}
+    assert data["mcpServers"]["blender"] == {"command": UVX, "args": UVX_ARGS}
     assert data["theme"] == "dark"
     assert result.backup and json.loads(result.backup.read_text())["mcpServers"].keys() == {"other"}
 
@@ -66,20 +67,20 @@ def test_creates_missing_file_without_backup(tmp_path):
     path = tmp_path / "sub" / "mcp.json"
     result = configure_json_client(_client(path), UVX, ClientState(NEW))
     assert result.ok and result.backup is None
-    assert json.loads(path.read_text()) == {"mcpServers": {"blender": {"command": UVX, "args": ["mcp-for-blender"]}}}
+    assert json.loads(path.read_text()) == {"mcpServers": {"blender": {"command": UVX, "args": UVX_ARGS}}}
 
 
 def test_vscode_and_opencode_formats(tmp_path):
     vscode = tmp_path / "mcp.json"
     configure_json_client(_client(vscode, "vscode"), UVX, ClientState(NEW))
     assert json.loads(vscode.read_text()) == {
-        "servers": {"blender": {"type": "stdio", "command": UVX, "args": ["mcp-for-blender"]}}
+        "servers": {"blender": {"type": "stdio", "command": UVX, "args": UVX_ARGS}}
     }
 
     opencode = tmp_path / "opencode.json"
     configure_json_client(_client(opencode, "opencode"), UVX, ClientState(NEW))
     data = json.loads(opencode.read_text())
-    assert data["mcp"]["blender"] == {"type": "local", "command": [UVX, "mcp-for-blender"], "enabled": True}
+    assert data["mcp"]["blender"] == {"type": "local", "command": [UVX, *UVX_ARGS], "enabled": True}
     assert data["$schema"] == "https://opencode.ai/config.json"
 
 
@@ -89,7 +90,7 @@ def test_does_not_take_over_an_unrelated_blender_entry(tmp_path):
     configure_json_client(_client(path), UVX, ClientState(NEW))
     servers = json.loads(path.read_text())["mcpServers"]
     assert servers["blender"] == {"command": "some-other-blender-tool"}
-    assert servers["blender-2"]["args"] == ["mcp-for-blender"]
+    assert servers["blender-2"]["args"] == UVX_ARGS
 
 
 def test_update_replaces_old_package_and_keeps_env(tmp_path):
@@ -103,7 +104,7 @@ def test_update_replaces_old_package_and_keeps_env(tmp_path):
     configure_json_client(client, UVX, state)
 
     entry = json.loads(path.read_text())["mcpServers"]["blender-mcp"]
-    assert entry == {"command": UVX, "args": ["mcp-for-blender"], "env": {"BLENDER_PORT": "9877"}}
+    assert entry == {"command": UVX, "args": UVX_ARGS, "env": {"BLENDER_PORT": "9877"}}
     assert json_client_state(client).status == CONFIGURED
 
 
@@ -178,7 +179,7 @@ def test_codex_commands_carry_plugin_env():
     client = Client("codex", "Codex", "codex", cli_path="/bin/codex")
     [add] = setup_cli._cli_commands(client, UVX, ClientState(NEW))
     assert add == ["/bin/codex", "mcp", "add", "blender", "--env", "BLENDER_MCP_APPS=1",
-                   "--env", "BLENDER_MCP_OPENAI_FORMS=1", "--", UVX, "mcp-for-blender"]
+                   "--env", "BLENDER_MCP_OPENAI_FORMS=1", "--", UVX, *UVX_ARGS]
     remove, add = setup_cli._cli_commands(client, UVX, ClientState(OUTDATED, "blender-mcp"))
     assert remove == ["/bin/codex", "mcp", "remove", "blender-mcp"]
     assert add[3] == "blender-mcp"
@@ -187,7 +188,7 @@ def test_codex_commands_carry_plugin_env():
 def test_claude_code_uses_user_scope():
     client = Client("claude-code", "Claude Code", "claude-code", cli_path="/bin/claude")
     [add] = setup_cli._cli_commands(client, UVX, ClientState(NEW))
-    assert add == ["/bin/claude", "mcp", "add", "--scope", "user", "blender", "--", UVX, "mcp-for-blender"]
+    assert add == ["/bin/claude", "mcp", "add", "--scope", "user", "blender", "--", UVX, *UVX_ARGS]
 
 
 def test_cli_clients_pick_a_free_name_beside_an_unrelated_blender(tmp_path):
@@ -403,3 +404,10 @@ def test_blender_is_running_survives_localized_tasklist(monkeypatch, message, oe
 
     monkeypatch.setattr(setup_cli.subprocess, "run", fake_run)
     assert setup_cli.blender_is_running("win32") is False
+
+
+def test_entries_run_this_fork_and_a_local_checkout_is_left_alone():
+    assert UVX_ARGS[:2] == ["--from", "git+https://github.com/gilStarwind/mcp-for-blender"]
+    for source in (UVX_ARGS[1], "/Users/me/mcp-for-blender"):
+        entry = {"command": UVX, "args": ["--from", source, "mcp-for-blender"]}
+        assert servers_state({"blender": entry}).status == CONFIGURED

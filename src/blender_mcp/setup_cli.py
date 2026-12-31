@@ -32,6 +32,7 @@ from .addon_manager import (
     find_existing_addon_installs,
     install_addon,
 )
+from .source import UVX_ARGS
 
 PACKAGE = "mcp-for-blender"
 OLD_PACKAGE = "blender-mcp"
@@ -327,10 +328,10 @@ def _servers_key(style: str) -> str:
 
 def server_entry(style: str, uvx: str) -> dict:
     if style == "vscode":
-        return {"type": "stdio", "command": uvx, "args": [PACKAGE]}
+        return {"type": "stdio", "command": uvx, "args": list(UVX_ARGS)}
     if style == "opencode":
-        return {"type": "local", "command": [uvx, PACKAGE], "enabled": True}
-    return {"command": uvx, "args": [PACKAGE]}
+        return {"type": "local", "command": [uvx, *UVX_ARGS], "enabled": True}
+    return {"command": uvx, "args": list(UVX_ARGS)}
 
 
 def _entry_text(entry) -> str:
@@ -558,12 +559,12 @@ def _cli_commands(client: Client, uvx: str, state: ClientState, key: str | None 
     if client.kind == "claude-code":
         if state.status == OUTDATED:
             commands.append([client.cli_path, "mcp", "remove", "--scope", "user", key])
-        commands.append([client.cli_path, "mcp", "add", "--scope", "user", key, "--", uvx, PACKAGE])
+        commands.append([client.cli_path, "mcp", "add", "--scope", "user", key, "--", uvx, *UVX_ARGS])
     else:
         if state.status == OUTDATED:
             commands.append([client.cli_path, "mcp", "remove", key])
         env_flags = [flag for k, v in CODEX_ENV.items() for flag in ("--env", f"{k}={v}")]
-        commands.append([client.cli_path, "mcp", "add", key, *env_flags, "--", uvx, PACKAGE])
+        commands.append([client.cli_path, "mcp", "add", key, *env_flags, "--", uvx, *UVX_ARGS])
     return commands
 
 

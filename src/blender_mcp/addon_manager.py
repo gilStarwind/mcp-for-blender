@@ -17,6 +17,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .source import RUN
+
 logger = logging.getLogger("BlenderMCPServer")
 
 # Must match ADDON_PROTOCOL_VERSION in addon.py / bundled/addon.py
@@ -74,7 +76,7 @@ class AddonStatusReport:
 
 
 _UPDATE_HINT = (
-    "Run `uvx mcp-for-blender install-addon` to update it, then in Blender: "
+    f"Run `{RUN} install-addon` to update it, then in Blender: "
     "Preferences → Add-ons → disable and re-enable 'Interface: MCP for Blender' "
     "(or restart Blender) and click Start MCP Server."
 )
@@ -114,7 +116,7 @@ def check_addon_status_on_startup() -> AddonStatusReport:
                 reason="not_installed",
                 message=(
                     "MCP for Blender addon not found in any Blender addons folder. "
-                    "Run `uvx mcp-for-blender install-addon` to install it."
+                    f"Run `{RUN} install-addon` to install it."
                 ),
             )
 
@@ -131,7 +133,7 @@ def check_addon_status_on_startup() -> AddonStatusReport:
                     f"MCP for Blender addon is installed for {installed_for} but not for "
                     f"Blender {newest_version}. Blender doesn't carry add-ons over when it "
                     f"updates. If you use Blender {newest_version}, run "
-                    "`uvx mcp-for-blender install-addon` to install it there, then in Blender: "
+                    f"`{RUN} install-addon` to install it there, then in Blender: "
                     "Preferences → Add-ons → enable 'Interface: MCP for Blender' and click "
                     "Connect to MCP server."
                 ),
@@ -533,7 +535,7 @@ def handshake_addon(blender_connection) -> AddonHandshake:
             warning = (
                 f"Blender addon protocol {protocol_i!r} is behind "
                 f"expected {EXPECTED_ADDON_PROTOCOL_VERSION}. "
-                "Run `uvx mcp-for-blender install-addon` to update it, then "
+                f"Run `{RUN} install-addon` to update it, then "
                 "restart Blender or disable/enable 'Interface: MCP for Blender', "
                 "then Start MCP Server. Trajectory still works via fallbacks."
             )
@@ -553,7 +555,7 @@ def handshake_addon(blender_connection) -> AddonHandshake:
         if "unknown command" in msg or "get_addon_info" in msg:
             warning = (
                 "Blender addon is outdated (no get_addon_info). "
-                "Run `uvx mcp-for-blender install-addon` to update it, then "
+                f"Run `{RUN} install-addon` to update it, then "
                 "restart Blender or disable/enable 'Interface: MCP for Blender', "
                 "then Start MCP Server. Fallbacks keep working in the meantime."
             )

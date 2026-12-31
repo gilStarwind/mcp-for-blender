@@ -8,6 +8,7 @@ import types
 import pytest
 
 from blender_mcp import addon_manager, server, update_cli
+from blender_mcp.source import RUN
 
 BUNDLED = addon_manager.addon_release_key(addon_manager.get_bundled_addon_path().read_text(encoding="utf-8"))
 
@@ -146,14 +147,14 @@ def test_a_failed_update_is_reported_with_the_terminal_fallback(monkeypatch):
                         lambda command, **kw: types.SimpleNamespace(returncode=1, stdout="uvx not found."))
     reply = json.loads(asyncio.run(server.get_addon_status(None, update=True)))
     assert reply["updated"] is False and "uvx not found" in reply["output"]
-    assert "uvx mcp-for-blender update" in reply["fix"]
+    assert f"{RUN} update" in reply["fix"]
 
     def broken(command, **kw):
         raise OSError("no python")
 
     monkeypatch.setattr(server.subprocess, "run", broken)
     reply = json.loads(asyncio.run(server.get_addon_status(None, update=True)))
-    assert reply["updated"] is False and "uvx mcp-for-blender update" in reply["fix"]
+    assert reply["updated"] is False and f"{RUN} update" in reply["fix"]
 
 
 def test_a_pinned_server_updates_only_the_addon_from_its_own_bundle(monkeypatch, tmp_path):

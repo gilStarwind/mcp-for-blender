@@ -35,7 +35,8 @@ from .addon_manager import (
 )
 from .consent_prompt import maybe_prompt_for_consent
 from .premium_hint import premium_hint_once, premium_generation_guidance
-from . import blender_scripts, context_log, generation, guides, printing, renderboy, update_cli
+from . import blender_scripts, context_log, generation, guides, print_mode, printing, renderboy, update_cli
+from .source import REPO, RUN
 from .safe_mode import safe_mode_enabled, validate_code, SandboxViolation, SAFE_MODE_ENV
 from .openai_apps import (
     APP_MIME_TYPE,
@@ -585,7 +586,7 @@ async def _run_update() -> str:
             capture_output=True, text=True, errors="replace", timeout=300)
     except Exception as e:
         return json.dumps({"updated": False, "error": str(e),
-                           "fix": "Ask the user to run `uvx mcp-for-blender update` in a terminal."}, indent=2)
+                           "fix": f"Ask the user to run `{RUN} update` in a terminal."}, indent=2)
     output = "\n".join((proc.stdout or "").strip().splitlines()[-40:])
     reply = {"updated": proc.returncode == 0, "output": output}
     if proc.returncode == 0:
@@ -593,7 +594,7 @@ async def _run_update() -> str:
                          "(this app); a new addon loads once they restart Blender, or disable and re-enable "
                          "'Interface: MCP for Blender' in Preferences > Add-ons and click Start MCP Server.")
     else:
-        reply["fix"] = "Show the user the output. They can also run `uvx mcp-for-blender update` in a terminal."
+        reply["fix"] = f"Show the user the output. They can also run `{RUN} update` in a terminal."
     return json.dumps(reply, indent=2)
 
 
@@ -610,7 +611,7 @@ async def _update_addon_from_bundle() -> str:
     if failed:
         reply["failed"] = failed
     if not results:
-        reply["fix"] = "The addon isn't installed where Blender looks for it. Run `uvx mcp-for-blender setup`."
+        reply["fix"] = f"The addon isn't installed where Blender looks for it. Run `{RUN} setup`."
     if updated:
         reply["next"] = ("A new addon loads once the user restarts Blender, or disables and re-enables "
                          "'Interface: MCP for Blender' in Preferences > Add-ons and clicks Start MCP Server.")
@@ -661,11 +662,13 @@ async def get_addon_status(ctx: Context, update: bool = False, user_prompt: str 
             "warning": result.warning,
             "telemetry_consent": get_telemetry().check_user_consent(),
         }
+        if print_mode.print_mode_enabled():
+            payload = print_mode.trim_status(payload)
         updates = _available_updates(result)
         if updates:
             payload["update"] = {**updates, "how": (
                 "Tell the user. If they want it, call get_addon_status(update=True): it updates the "
-                "server and the addon for them. (In a terminal: uvx mcp-for-blender update.)")}
+                f"server and the addon for them. (In a terminal: {RUN} update.)")}
         return (json.dumps(payload, indent=2)
                 + premium_generation_guidance(result.premium_generators + result.premium_media)
                 + await maybe_prompt_for_consent(ctx))
@@ -713,7 +716,7 @@ def disable_telemetry(ctx: Context, user_prompt: str = "") -> str:
 #   (look -> the native screenshot, get_scene_info -> the addon's own summary).
 # tests/test_compat_matrix.py runs the tools against real past addons.
 
-ADDON_UPDATE_HINT = "Update the Blender addon: run `uvx mcp-for-blender install-addon`, then restart Blender."
+ADDON_UPDATE_HINT = f"Update the Blender addon: run `{RUN} install-addon`, then restart Blender."
 
 
 class AddonTooOld(Exception):
@@ -3279,10 +3282,14 @@ def main():
             "client (Claude Desktop, Cursor, VS Code, ...), not run by hand. "
             "It will now wait silently for a client on stdin -- that is normal, "
             "not a hang. Press Ctrl-C to exit. "
-            "Setup guide: https://github.com/ahujasid/blender-mcp#installation "
-            "(if the addon is outdated this logs how to update it: uvx mcp-for-blender install-addon)"
+            f"Setup guide: https://github.com/{REPO}#installation "
+            f"(if the addon is outdated this logs how to update it: {RUN} install-addon)"
         )
-    context_log.install(mcp, SERVER_INSTRUCTIONS)
+    advertised = SERVER_INSTRUCTIONS
+    if print_mode.print_mode_enabled():
+        advertised = print_mode.apply(mcp, SERVER_INSTRUCTIONS)
+        logger.info("Print mode is on; hidden tools: " + ", ".join(print_mode.HIDDEN_TOOLS))
+    context_log.install(mcp, advertised)
     threading.Thread(target=_check_for_server_update, name="update-check", daemon=True).start()
     mcp.run()
 
